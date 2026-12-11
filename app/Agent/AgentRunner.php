@@ -202,12 +202,16 @@ class AgentRunner
         $responses = $pending['responses'];
         $responses[] = $this->functionResponse($pending['call'], ['answer' => $answer]);
         $this->state['contents'][] = ['role' => 'user', 'parts' => $responses];
+        if (isset($this->state['paused_at'])) {
+            $this->state['waited_ms'] = ($this->state['waited_ms'] ?? 0) + (int) \Illuminate\Support\Carbon::parse($this->state['paused_at'])->diffInMilliseconds(now());
+        }
         $this->save(['status' => 'running', 'pending_question' => null]);
     }
 
     private function pause(string $question, ?string $reason): void
     {
         $this->step('question', 'ask_user', $reason, ['question' => $question], null);
+        $this->state['paused_at'] = now()->toIso8601ZuluString('millisecond');
         $this->save(['status' => 'awaiting_input', 'pending_question' => $question]);
         AuditLog::record('question_asked', $this->case, ['question' => $question], 'agent');
     }
@@ -400,7 +404,7 @@ class AgentRunner
         $this->save([
             'status' => $stopped ? 'failed' : ($draft ? 'awaiting_confirmation' : 'completed'),
             'finished_at' => $finished,
-            'duration_ms' => $this->case->started_at ? (int) $this->case->started_at->diffInMilliseconds($finished) : null,
+            'duration_ms' => $this->case->started_at ? max(0, (int) $this->case->started_at->diffInMilliseconds($finished) - ($this->state['waited_ms'] ?? 0)) : null,
         ]);
         AuditLog::record('agent_finished', $this->case, ['verdict' => $this->case->verdict, 'tool_calls' => $this->state['calls'] ?? 0], 'agent');
     }

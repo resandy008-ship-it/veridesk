@@ -26,6 +26,21 @@
         @endif
     </div>
 
+    @if ($case->status === 'awaiting_input')
+        <section class="mt-6 rounded-xl border-2 border-amber-300 bg-amber-50 p-4">
+            <h2 class="font-semibold text-amber-900">The agent needs your answer</h2>
+            <p class="mt-1 text-amber-900">{{ $case->pending_question }}</p>
+            <div class="mt-3 flex flex-wrap gap-2">
+                <button wire:click="answerQuestion('Yes')" class="rounded-lg bg-amber-600 px-4 py-2 text-white hover:bg-amber-700">Yes</button>
+                <button wire:click="answerQuestion('No')" class="rounded-lg border border-amber-600 px-4 py-2 text-amber-800 hover:bg-amber-100">No</button>
+            </div>
+            <form wire:submit="answerQuestion" class="mt-3 flex gap-2">
+                <input wire:model="answer" maxlength="500" placeholder="Or type an answer…" class="flex-1 rounded-lg border border-amber-300 bg-white px-3 py-2 text-sm">
+                <button class="rounded-lg border border-amber-600 px-4 py-2 text-sm text-amber-800">Send</button>
+            </form>
+        </section>
+    @endif
+
     <div class="mt-8 grid gap-8 lg:grid-cols-5">
         <div class="space-y-8 lg:col-span-3">
             @if ($plan)
@@ -73,20 +88,6 @@
                 </ol>
             </section>
 
-            @if ($case->status === 'awaiting_input')
-                <section class="rounded-xl border-2 border-amber-300 bg-amber-50 p-4">
-                    <h2 class="font-semibold text-amber-900">The agent needs your answer</h2>
-                    <p class="mt-1 text-amber-900">{{ $case->pending_question }}</p>
-                    <div class="mt-3 flex flex-wrap gap-2">
-                        <button wire:click="answerQuestion('Yes')" class="rounded-lg bg-amber-600 px-4 py-2 text-white hover:bg-amber-700">Yes</button>
-                        <button wire:click="answerQuestion('No')" class="rounded-lg border border-amber-600 px-4 py-2 text-amber-800 hover:bg-amber-100">No</button>
-                    </div>
-                    <form wire:submit="answerQuestion" class="mt-3 flex gap-2">
-                        <input wire:model="answer" maxlength="500" placeholder="Or type an answer…" class="flex-1 rounded-lg border border-amber-300 bg-white px-3 py-2 text-sm">
-                        <button class="rounded-lg border border-amber-600 px-4 py-2 text-sm text-amber-800">Send</button>
-                    </form>
-                </section>
-            @endif
         </div>
 
         <div class="space-y-8 lg:col-span-2">
