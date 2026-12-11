@@ -7,3 +7,40 @@
     --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
 }
+
+@layer base {
+    :focus-visible {
+        outline: 2px solid var(--color-teal-600);
+        outline-offset: 2px;
+    }
+}
+
+@layer components {
+    .card {
+        @apply rounded-2xl border border-slate-200 bg-white shadow-sm;
+    }
+    .eyebrow {
+        @apply text-xs font-semibold uppercase tracking-wider text-slate-500;
+    }
+    .btn {
+        @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-colors;
+    }
+    .btn-primary {
+        @apply bg-teal-700 text-white shadow-sm hover:bg-teal-800;
+    }
+    .btn-dark {
+        @apply bg-slate-900 text-white hover:bg-slate-700;
+    }
+    .btn-ghost {
+        @apply border border-slate-300 bg-white text-slate-700 hover:bg-slate-100;
+    }
+    /* Hero: teal gradient with a faint ledger grid. */
+    .hero {
+        background-color: var(--color-teal-900);
+        background-image:
+            linear-gradient(to right, rgb(255 255 255 / 0.06) 1px, transparent 1px),
+            linear-gradient(to bottom, rgb(255 255 255 / 0.06) 1px, transparent 1px),
+            linear-gradient(135deg, var(--color-teal-950), var(--color-teal-700));
+        background-size: 32px 32px, 32px 32px, 100% 100%;
+    }
+}
