@@ -1,0 +1,1 @@
+@include('errors.page', ['code' => 419, 'title' => 'This page has expired', 'text' => 'The form was open for too long, or the demo was updated in the meantime. Go back, reload the page and try again.'])

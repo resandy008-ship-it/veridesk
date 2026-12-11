@@ -1,0 +1,1 @@
+@include('errors.page', ['code' => 404, 'title' => 'This page is not here', 'text' => 'The link may be old: the demo database starts fresh after each update, so earlier cases are cleared. You can run any sample case again in a few seconds.'])

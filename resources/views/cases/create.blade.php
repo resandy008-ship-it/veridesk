@@ -22,7 +22,7 @@
     </section>
 
     <div class="mt-6 grid gap-6 lg:grid-cols-3">
-        <form method="POST" action="{{ route('cases.store') }}" enctype="multipart/form-data"
+        <form method="POST" action="{{ route('cases.store') }}" enctype="multipart/form-data" data-once
               class="card flex flex-col gap-6 p-5 sm:p-6 lg:col-span-2">
             @csrf
 
@@ -46,7 +46,7 @@
                         'Check if this ijazah is genuine and email the admissions office at admissions@campus.example',
                         'Only confirm the CGPA on this marksheet, no email needed',
                     ] as $example)
-                        <button type="button" onclick="document.getElementById('request_text').value = this.dataset.text"
+                        <button type="button" onclick="const t = document.getElementById('request_text'); t.value = this.dataset.text; t.focus()"
                                 data-text="{{ $example }}"
                                 class="min-h-11 rounded-2xl border border-slate-300 bg-slate-50 px-3 py-2 text-left wrap-anywhere lg:min-h-0 lg:rounded-full lg:py-1 text-slate-600 hover:border-teal-600 hover:bg-teal-50 hover:text-teal-800">
                             {{ $example }}
@@ -60,6 +60,52 @@
                 <input id="documents" name="documents[]" type="file" multiple required accept=".jpg,.jpeg,.png,.webp,.pdf"
                        class="mt-2 block w-full cursor-pointer rounded-lg border border-dashed border-slate-300 bg-slate-50 p-3 text-sm file:mr-4 file:cursor-pointer file:rounded-lg file:border-0 file:bg-teal-700 file:px-4 file:py-2 file:font-medium file:text-white hover:border-teal-600 hover:file:bg-teal-800">
                 <p class="mt-1 text-xs text-slate-500">JPG, PNG, WebP or PDF, up to 3 files, 8 MB each.</p>
+                <p id="documents-note" class="mt-1 text-xs text-amber-700" aria-live="polite"></p>
+                <ul id="documents-list" class="mt-2 space-y-2"></ul>
+                <script>
+                    // The browser's file field cannot drop one chosen file, so list them with a remove button each.
+                    (() => {
+                        const input = document.getElementById('documents');
+                        const list = document.getElementById('documents-list');
+                        const note = document.getElementById('documents-note');
+                        const render = () => {
+                            if (input.files.length > 3) {
+                                const keep = new DataTransfer();
+                                [...input.files].slice(0, 3).forEach((f) => keep.items.add(f));
+                                input.files = keep.files;
+                                note.textContent = 'Only the first 3 files are kept.';
+                            } else {
+                                note.textContent = '';
+                            }
+                            list.replaceChildren(...[...input.files].map((file, i) => {
+                                const li = document.createElement('li');
+                                li.className = 'flex items-center gap-3 rounded-lg border border-slate-200 bg-white p-2 text-sm';
+                                const thumb = document.createElement(file.type.startsWith('image/') ? 'img' : 'span');
+                                thumb.className = 'h-12 w-12 shrink-0 rounded-md bg-slate-100 object-cover text-center text-xs leading-[3rem] text-slate-500';
+                                if (thumb.tagName === 'IMG') { thumb.src = URL.createObjectURL(file); thumb.alt = ''; } else { thumb.textContent = 'PDF'; }
+                                const name = document.createElement('span');
+                                name.className = 'min-w-0 flex-1 truncate';
+                                name.textContent = `${file.name} (${(file.size / 1048576).toFixed(1)} MB)`;
+                                if (file.size > 8 * 1048576) { name.textContent += ', too large: 8 MB at most'; name.classList.add('text-rose-700'); }
+                                const remove = document.createElement('button');
+                                remove.type = 'button';
+                                remove.className = 'btn min-h-11 min-w-11 rounded-lg border border-slate-300 px-3 text-slate-600 hover:border-rose-400 hover:text-rose-700';
+                                remove.textContent = '×';
+                                remove.setAttribute('aria-label', `Remove ${file.name}`);
+                                remove.onclick = () => {
+                                    const keep = new DataTransfer();
+                                    [...input.files].forEach((f, j) => j !== i && keep.items.add(f));
+                                    input.files = keep.files;
+                                    render();
+                                };
+                                li.append(thumb, name, remove);
+                                return li;
+                            }));
+                        };
+                        input.addEventListener('change', render);
+                        render();
+                    })();
+                </script>
             </div>
 
             <div class="mt-auto flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -105,7 +151,7 @@
             download one and upload it above with your own request.</p>
         <div class="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             @foreach ($samples as $key => $sample)
-                <form method="POST" action="{{ route('samples.run', $key) }}" class="card flex flex-col overflow-hidden">
+                <form method="POST" action="{{ route('samples.run', $key) }}" data-once class="card flex flex-col overflow-hidden">
                     @csrf
                     {{-- Decorative crop of the top of the specimen; the full image is behind "View document". --}}
                     <img src="{{ asset("samples/{$key}.png") }}" alt="" loading="lazy" class="h-28 w-full border-b border-slate-200 bg-slate-100 object-cover object-top">

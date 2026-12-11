@@ -1,0 +1,1 @@
+@include('errors.page', ['code' => 429, 'title' => 'Too many requests', 'text' => 'To keep the free AI quota available for everyone, each visitor can start a few cases per minute. Please wait a minute and try again.'])

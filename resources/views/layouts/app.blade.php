@@ -4,6 +4,11 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@yield('title', 'VeriDesk') · VeriDesk</title>
+    <meta name="description" content="An AI agent that verifies academic documents with the university registrar, explains every finding, and sends nothing until a person approves.">
+    <meta property="og:title" content="VeriDesk: AI document verification with a human in charge">
+    <meta property="og:description" content="AI reads, code decides, a human approves. Try a fictional sample case in about 30 seconds.">
+    <meta name="theme-color" content="#0f766e">
+    <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
     @vite(['resources/css/app.css'])
 </head>
 <body class="flex min-h-screen flex-col bg-slate-50 text-slate-900 antialiased">
@@ -32,5 +37,17 @@
             <p class="font-medium text-slate-600">AI reads. Code decides. A human approves.</p>
         </div>
     </footer>
+    <script>
+        // One click is enough: stop a second submit from starting a second agent run.
+        document.addEventListener('submit', (event) => {
+            const form = event.target;
+            if (!form.matches('[data-once]')) return;
+            if (form.dataset.sent) { event.preventDefault(); return; }
+            form.dataset.sent = '1';
+            form.querySelectorAll('button[type=submit], button:not([type])').forEach((b) => { b.setAttribute('aria-disabled', 'true'); b.classList.add('opacity-60', 'cursor-wait'); b.textContent = 'Starting…'; });
+        });
+        // Back/forward cache can restore a page whose form was already sent: let it be used again.
+        window.addEventListener('pageshow', (e) => e.persisted && location.reload());
+    </script>
 </body>
 </html>
