@@ -35,4 +35,16 @@ return [
         ],
     ],
 
+    'registrar' => [
+        'url' => env('REGISTRAR_URL', 'http://registrar.test'),
+        'key' => env('REGISTRAR_API_KEY', 'demo-registrar-key'),
+    ],
+
+    'gemini' => [
+        // Locally the key comes from the EDVINCI_GEMINI_KEY user environment variable; on a server put it in .env.
+        'key' => env('GEMINI_API_KEY', env('EDVINCI_GEMINI_KEY')),
+        'model' => env('GEMINI_MODEL', 'gemini-3.5-flash'),
+        'fallback_model' => env('GEMINI_FALLBACK_MODEL', 'gemini-3.5-flash-lite'),
+    ],
+
 ];
