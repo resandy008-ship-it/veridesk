@@ -7,6 +7,7 @@ use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\ViewAction;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
+use App\Filament\Resources\Applications\Schemas\ApplicationInfolist;
 use Filament\Tables\Table;
 
 class ApplicationsTable
@@ -50,11 +51,19 @@ class ApplicationsTable
                         'mismatch' => 'danger',
                         default => 'warning',
                     }),
+                TextColumn::make('decision')->label('Human decision')->badge()->placeholder('Waiting')
+                    ->formatStateUsing(fn (string $state) => ApplicationInfolist::DECISIONS[$state] ?? $state)
+                    ->color(fn (string $state) => match ($state) {
+                        'approved' => 'success',
+                        'rejected' => 'danger',
+                        default => 'warning',
+                    }),
                 TextColumn::make('documents_count')->counts('documents')->label('Docs'),
             ])
             ->filters([
                 SelectFilter::make('status')->options(self::STATUSES),
                 SelectFilter::make('verdict')->options(self::VERDICTS),
+                SelectFilter::make('decision')->options(ApplicationInfolist::DECISIONS),
             ])
             ->recordActions([
                 ViewAction::make(),

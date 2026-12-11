@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
 
@@ -17,6 +18,7 @@ class Application extends Model
             'agent_state' => 'array',
             'started_at' => 'datetime',
             'finished_at' => 'datetime',
+            'decided_at' => 'datetime',
         ];
     }
 
@@ -28,6 +30,11 @@ class Application extends Model
     public function getRouteKeyName(): string
     {
         return 'uuid';
+    }
+
+    public function decider(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'decided_by');
     }
 
     public function documents(): HasMany

@@ -27,6 +27,7 @@ class AdminPanelProvider extends PanelProvider
             ->default()
             ->id('admin')
             ->brandName('VeriDesk')
+            ->maxContentWidth(\Filament\Support\Enums\Width::Full)
             ->path('admin')
             ->login()
             ->colors([
