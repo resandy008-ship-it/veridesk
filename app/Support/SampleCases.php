@@ -2,6 +2,9 @@
 
 namespace App\Support;
 
+use App\Models\Application;
+use Illuminate\Support\Facades\Storage;
+
 /**
  * The fictional test cases. Each one is a sample document (rendered by `php artisan veridesk:specimens`),
  * the plain-language request that goes with it, and the verdict a careful human would reach.
@@ -89,5 +92,17 @@ class SampleCases
     public static function file(string $key): string
     {
         return public_path("samples/{$key}.png");
+    }
+
+    /** Opens a case for a sample: its request text and a private copy of its document. */
+    public static function createCase(string $key, string $source = 'sample'): Application
+    {
+        $sample = self::find($key) ?? abort(404);
+        $case = Application::create(['request_text' => $sample['request'], 'source' => $source]);
+        $path = "cases/{$case->uuid}/{$key}.png";
+        Storage::put($path, file_get_contents(self::file($key)));
+        $case->documents()->create(['path' => $path, 'original_name' => "{$key}.png", 'mime' => 'image/png', 'size' => Storage::size($path)]);
+
+        return $case;
     }
 }

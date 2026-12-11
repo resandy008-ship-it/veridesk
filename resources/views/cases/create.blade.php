@@ -54,6 +54,10 @@
         </button>
     </form>
 
+    <section class="mt-6">
+        <livewire:demo-controls />
+    </section>
+
     <section class="mt-10">
         <h2 class="text-lg font-semibold">No documents at hand? Try a sample case</h2>
         <p class="mt-1 text-sm text-slate-600">Fictional documents marked SPECIMEN, checked against a demo registry. You can also

@@ -12,6 +12,7 @@
             <a href="{{ route('home') }}" class="text-lg font-semibold tracking-tight">Veri<span class="text-teal-600">Desk</span></a>
             <nav class="flex gap-5 text-sm text-slate-600">
                 <a href="{{ route('home') }}" class="hover:text-slate-900">New request</a>
+                <a href="{{ route('evaluation') }}" class="hover:text-slate-900">Evaluation</a>
                 <a href="{{ url('/admin') }}" class="hover:text-slate-900">Reviewer desk</a>
             </nav>
         </div>

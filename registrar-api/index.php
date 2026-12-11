@@ -7,7 +7,7 @@
  *   GET  /records/{country}/{number}         exact lookup
  *   GET  /search?country=IN&name=...          candidates by name (for misread numbers)
  *   GET  /outage                              current outage state
- *   POST /outage   {"on": true|false}         turn the simulated outage on or off
+ *   POST /outage   {"on": true|false, "minutes": 5}   turn the simulated outage on (it ends by itself) or off
  * Every call needs the header  X-Api-Key: <REGISTRAR_API_KEY>
  */
 
@@ -24,6 +24,13 @@ function respond(int $code, array $body): never
 function state(): array
 {
     return is_file(STATE_FILE) ? (json_decode(file_get_contents(STATE_FILE), true) ?: []) : [];
+}
+
+function outageUntil(): int
+{
+    $until = (int) (state()['until'] ?? 0);
+
+    return $until > time() ? $until : 0;
 }
 
 function normalize(string $s): string
@@ -45,13 +52,15 @@ if (! hash_equals($key, $_SERVER['HTTP_X_API_KEY'] ?? '')) {
 
 if ($path === '/outage') {
     if ($method === 'POST') {
-        $on = (bool) (json_decode(file_get_contents('php://input'), true)['on'] ?? false);
-        file_put_contents(STATE_FILE, json_encode(['outage' => $on]));
+        $input = json_decode(file_get_contents('php://input'), true) ?: [];
+        $minutes = max(1, min(30, (int) ($input['minutes'] ?? 5)));
+        file_put_contents(STATE_FILE, json_encode(['until' => ($input['on'] ?? false) ? time() + $minutes * 60 : 0]));
     }
-    respond(200, ['outage' => (bool) (state()['outage'] ?? false)]);
+    $until = outageUntil();
+    respond(200, ['outage' => $until > 0, 'until' => $until ?: null]);
 }
 
-if (state()['outage'] ?? false) {
+if (outageUntil()) {
     respond(503, ['error' => 'registry_unavailable', 'message' => 'The registrar database is down for maintenance. Try again later.']);
 }
 

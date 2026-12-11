@@ -31,6 +31,7 @@ class ApplicationsTable
     {
         return $table
             ->defaultSort('created_at', 'desc')
+            ->modifyQueryUsing(fn ($query) => $query->where('source', '!=', 'eval')) // evaluation runs live on the Evaluation page
             ->columns([
                 TextColumn::make('created_at')->label('Received')->since()->sortable(),
                 TextColumn::make('applicant_name')->label('Applicant')->placeholder('Not read yet')->searchable(),

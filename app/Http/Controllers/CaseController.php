@@ -48,11 +48,7 @@ class CaseController extends Controller
     /** Starts a case from one of the fictional sample documents, so anyone can try the agent without files of their own. */
     public function sample(string $key): RedirectResponse
     {
-        $sample = SampleCases::find($key) ?? abort(404);
-        $case = Application::create(['request_text' => $sample['request']]);
-        $path = "cases/{$case->uuid}/{$key}.png";
-        Storage::put($path, file_get_contents(SampleCases::file($key)));
-        $case->documents()->create(['path' => $path, 'original_name' => "{$key}.png", 'mime' => 'image/png', 'size' => Storage::size($path)]);
+        $case = SampleCases::createCase($key);
 
         AuditLog::record('case_created', $case, ['sample' => $key], 'requester');
         RunAgent::dispatch($case);

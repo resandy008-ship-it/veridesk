@@ -30,17 +30,18 @@ class Registrar
         return $this->call(fn () => $this->http()->get('/search', ['country' => strtoupper($country), 'name' => $name]))->json('candidates') ?? [];
     }
 
-    public function setOutage(bool $on): bool
+    /** @return int|null unix time when the simulated outage ends, null when the registry is up */
+    public function setOutage(bool $on, int $minutes = 5): ?int
     {
-        return (bool) $this->call(fn () => $this->http()->post('/outage', ['on' => $on]), allowOutage: true)->json('outage');
+        return $this->call(fn () => $this->http()->post('/outage', ['on' => $on, 'minutes' => $minutes]))->json('until');
     }
 
-    public function outage(): bool
+    public function outageUntil(): ?int
     {
-        return (bool) $this->call(fn () => $this->http()->get('/outage'), allowOutage: true)->json('outage');
+        return $this->call(fn () => $this->http()->get('/outage'))->json('until');
     }
 
-    private function call(callable $request, bool $allowOutage = false)
+    private function call(callable $request)
     {
         try {
             $response = $request();
