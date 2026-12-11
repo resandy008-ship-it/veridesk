@@ -1,0 +1,11 @@
+# The free Render instance sleeps after 15 idle minutes; judges should never wait a minute for the first page.
+name: keep the live demo awake
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - run: curl -fsS --retry 3 --max-time 90 https://veridesk-v9gh.onrender.com/up

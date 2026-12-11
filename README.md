@@ -4,7 +4,7 @@
 
 Built solo for the Edvinci AI Hackathon 2026, track 04 (Open innovation).
 
-- Live demo: _link added after deployment_
+- Live demo: **https://veridesk-v9gh.onrender.com** (free hosting: the demo database resets on each deploy)
 - Demo video: _link added after recording_
 - Reviewer desk login: `reviewer@veridesk.test` / `veridesk-reviewer` (identity numbers masked) or `admin@veridesk.test` / `veridesk-admin` (public demo accounts)
 
