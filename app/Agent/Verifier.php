@@ -80,8 +80,10 @@ class Verifier
         }
 
         if ($f('institution')) {
-            similar_text(self::key($f('institution')['value']), self::key($record['institution']), $pct);
-            $add('institution', $pct >= 80 ? 'pass' : 'warn', $pct >= 80 ? 'Same institution.' : 'The institution name looks different.', $f('institution'), $record['institution']);
+            [$a, $b] = [self::key($f('institution')['value']), self::key($record['institution'])];
+            similar_text($a, $b, $pct);
+            $same = $pct >= 80 || str_contains($a, $b) || str_contains($b, $a); // "Kaveri University" vs "Kaveri University (fictional)"
+            $add('institution', $same ? 'pass' : 'warn', $same ? 'Same institution.' : 'The institution name looks different.', $f('institution'), $record['institution']);
         }
 
         [$result, $reason] = match ($record['status']) {

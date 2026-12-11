@@ -42,11 +42,16 @@ class Gemini
             ], fn ($v) => $v !== null),
         ], fn ($v) => $v !== null);
 
+        // Google answers 503 when a model is overloaded: retry with a pause, then walk down the fallback list.
+        $models = array_merge([$this->model, $this->model], array_map('trim', explode(',', (string) $this->fallbackModel)), [$this->model]);
         $errors = [];
-        foreach ([$this->model, $this->model, $this->fallbackModel] as $attempt => $model) {
+        foreach (array_values(array_filter($models)) as $attempt => $model) {
+            if ($attempt > 0) {
+                usleep(min(1000 * $attempt, 3000) * 1000);
+            }
             try {
                 $response = Http::withHeaders(['x-goog-api-key' => $this->key])
-                    ->timeout($options['timeout'] ?? 45)
+                    ->timeout($options['timeout'] ?? 30)
                     ->post("https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent", $body);
             } catch (ConnectionException $e) {
                 $errors[] = "{$model}: timeout";
@@ -64,9 +69,6 @@ class Gemini
             $errors[] = "{$model}: HTTP {$response->status()}";
             if (! in_array($response->status(), [429, 500, 502, 503, 504], true)) {
                 break; // a bad request will not get better by retrying
-            }
-            if ($attempt === 0) {
-                usleep(1_500_000);
             }
         }
 

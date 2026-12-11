@@ -44,7 +44,7 @@ return [
         // Locally the key comes from the EDVINCI_GEMINI_KEY user environment variable; on a server put it in .env.
         'key' => env('GEMINI_API_KEY', env('EDVINCI_GEMINI_KEY')),
         'model' => env('GEMINI_MODEL', 'gemini-3.5-flash-lite'),
-        'fallback_model' => env('GEMINI_FALLBACK_MODEL', 'gemini-3-flash-preview'),
+        'fallback_model' => env('GEMINI_FALLBACK_MODEL', 'gemini-3-flash-preview,gemini-3.1-flash-lite'),
     ],
 
 ];
