@@ -1,0 +1,39 @@
+services:
+  - type: web
+    name: veridesk
+    runtime: docker
+    plan: free
+    healthCheckPath: /up
+    envVars:
+      - key: GEMINI_API_KEY
+        sync: false # paste your own key in the Render dashboard; it never goes in the repo
+      - key: APP_NAME
+        value: VeriDesk
+      - key: APP_ENV
+        value: production
+      - key: APP_DEBUG
+        value: "false"
+      - key: LOG_CHANNEL
+        value: stderr
+      - key: DB_CONNECTION
+        value: sqlite
+      - key: QUEUE_CONNECTION
+        value: database
+      - key: DB_QUEUE_RETRY_AFTER
+        value: "1900"
+      - key: CACHE_STORE
+        value: database
+      - key: SESSION_DRIVER
+        value: database
+      - key: MAIL_MAILER
+        value: log
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite
+      - key: GEMINI_FALLBACK_MODEL
+        value: gemini-3-flash-preview,gemini-3.1-flash-lite
+      - key: REGISTRAR_URL
+        value: http://127.0.0.1:8001
+      - key: REGISTRAR_API_KEY
+        value: demo-registrar-key
+      - key: PHP_CLI_SERVER_WORKERS
+        value: "4"

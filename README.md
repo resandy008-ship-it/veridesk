@@ -155,6 +155,17 @@ The sample documents are already in `public/samples`. To render them again with 
 php artisan veridesk:specimens
 ```
 
+## Deploy your own copy
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/resandy008-ship-it/veridesk)
+
+The [`Dockerfile`](Dockerfile) runs everything in one container:
+- the web app;
+- the agent worker;
+- the demo registrar, reachable only inside the container.
+
+[`render.yaml`](render.yaml) describes the service. Render asks for one secret, `GEMINI_API_KEY`. On the free plan the disk is wiped on every deploy, so each boot starts a fresh demo database with the demo accounts.
+
 ## Code map
 
 | Path | What it is |
