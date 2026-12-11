@@ -53,4 +53,23 @@
             Start verification
         </button>
     </form>
+
+    <section class="mt-10">
+        <h2 class="text-lg font-semibold">No documents at hand? Try a sample case</h2>
+        <p class="mt-1 text-sm text-slate-600">Fictional documents marked SPECIMEN, checked against a demo registry. You can also
+            download one and upload it above with your own request.</p>
+        <div class="mt-4 grid gap-3 sm:grid-cols-2">
+            @foreach ($samples as $key => $sample)
+                <form method="POST" action="{{ route('samples.run', $key) }}" class="flex flex-col rounded-xl border border-slate-200 bg-white p-4">
+                    @csrf
+                    <p class="font-medium">{{ $sample['title'] }}</p>
+                    <p class="mt-1 flex-1 text-sm text-slate-600">“{{ $sample['request'] }}”</p>
+                    <div class="mt-3 flex items-center gap-3 text-sm">
+                        <button class="rounded-lg bg-slate-900 px-3 py-1.5 text-white hover:bg-slate-700">Run this case</button>
+                        <a href="{{ asset("samples/{$key}.png") }}" target="_blank" class="text-teal-700 hover:underline">View document</a>
+                    </div>
+                </form>
+            @endforeach
+        </div>
+    </section>
 @endsection
