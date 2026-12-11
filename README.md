@@ -1,58 +1,184 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# VeriDesk
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+**An AI agent that verifies academic documents for a real verification officer: it reads the marksheet or diploma, checks it with the university registrar, explains every finding, and prepares the result email. Nothing is sent until a person approves it.**
 
-## About Laravel
+Built solo for the Edvinci AI Hackathon 2026, track 04 (Open innovation).
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+- Live demo: _link added after deployment_
+- Demo video: _link added after recording_
+- Reviewer desk login: `reviewer@veridesk.test` / `veridesk-reviewer` (identity numbers masked) or `admin@veridesk.test` / `veridesk-admin` (public demo accounts)
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+> Every person, document, institution and registry record in this project is fictional. The sample documents carry a SPECIMEN watermark and do not copy any real institution's design.
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## The person and the task
 
-## Learning Laravel
+**Who:** a verification officer in an admissions office or an HR team. Applicants send a marksheet (India) or an ijazah (Indonesia), and the officer must confirm it is genuine before an offer goes out.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+**The task today, by hand:** in my own experience, checking one file takes **1 to 2 working days**. The officer reads the document, writes to or calls the university, waits for an answer, compares the details field by field, and writes back. Some institutions still want everything on paper.
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+**With VeriDesk:** the officer types one sentence and attaches the file. The agent finishes the check and drafts the reply in a **median of about _N_ seconds** of agent time, measured on the Evaluation page. The officer still makes every decision that matters.
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+| | By hand | VeriDesk |
+|---|---|---|
+| Time per file | 1-2 working days (my experience) | about _N_ s of agent time (measured, see `/evaluation`) |
+| Who decides | the officer | still the officer: the agent never sends or approves anything |
+| Evidence | notes and email threads | every field, its source text, the registry value, the rule that judged it, and an audit log |
 
-## Agentic Development
+## Try it (how judges can test it)
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+1. **Main task.** Open the live link and type _"Verify Priya Sharma's marksheet and send the result to hr@acme.example"_. Upload [`public/samples/in-verified.png`](public/samples/in-verified.png), or click **Run this case** on the first sample. Watch the plan, each tool call and its reason, then the checks. Finally the email waits for **Approve and send**.
+2. **A variation.** Try any other sample. Or download one, upload it and write your own request:
+   - ask in Bahasa Indonesia;
+   - ask for no email;
+   - name the wrong person.
 
-```bash
-composer require laravel/boost --dev
+   The sample cases cover:
+   - an edited marksheet;
+   - a revoked degree;
+   - a roll number that is off by one digit;
+   - a phone photo;
+   - a shop receipt uploaded instead of a diploma;
+   - a document that belongs to someone else.
+3. **Make a step fail.** On the home page click **Simulate outage**: the registrar goes down for 5 minutes. Start a case. The agent retries once, tells you, asks whether to try again, and stops cleanly without sending anything. Other ways to make it fail: upload a broken file, a non-academic image, or a document whose number is not in the registry.
+4. **Irreversible actions need a yes.** The only outgoing action is the result email. It is drafted, shown in full, and sent only after **Approve and send** plus a confirmation dialog.
 
-php artisan boost:install
+   The agent cannot write to an address the user did not type. That rule is enforced in code and covered by a test.
+
+   In the reviewer desk (`/admin`), Approve, Reject and Request re-upload each need a written note, and each lands in the audit log.
+
+## What the agent does
+
+```
+"Verify Priya Sharma's marksheet and send the result to hr@acme.example" + marksheet.png
+        │
+        ▼
+ Plan (Gemini, structured JSON): goal, person, recipient, language, tools in order
+        │
+        ▼
+ Tool loop (Gemini function calling, at most 14 calls)
+   read_document ........... Gemini vision transcribes the document; code self-checks the reading
+   lookup_registry ......... HTTP call to the University Registrar API (a separate service)
+   search_registry_by_name . when the number is not found
+   ask_user ................ pauses the run when the agent is unsure (e.g. "I may have misread one digit")
+   compare_with_registry ... fixed rules in code decide every check and the verdict
+   draft_email ............. template email from the checks, saved as a draft
+   finish .................. short summary for the officer
+        │
+        ▼
+ Officer approves or discards the email · reviewer records the final decision · everything in the audit log
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Every step is stored and shown live, with the tool, the reason the model gave, inputs, outputs, status and time.
 
-## Contributing
+## How AI is used, and the plan for when it is wrong
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+**Gemini does three things:**
+- plans the work from a plain-language request;
+- transcribes documents with vision;
+- chooses the next tool.
 
-## Code of Conduct
+The prompts are in [`app/Agent/AgentRunner.php`](app/Agent/AgentRunner.php) (`SYSTEM`) and [`app/Agent/DocumentReader.php`](app/Agent/DocumentReader.php) (`PROMPT`). Both use JSON schemas or function declarations, not free text.
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+**Gemini never decides whether a document is genuine.** [`Verifier`](app/Agent/Verifier.php) compares fields with fixed rules:
+- any fail → **Mismatch**;
+- any warning → **Needs review**;
+- otherwise **Verified**.
 
-## Security Vulnerabilities
+The agent never says "fake". The worst outcome is "a person should look".
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+**When the AI is wrong or unsure:**
+- **It may misread.** [`SelfCheck`](app/Agent/SelfCheck.php) checks every reading in code:
+  - the number format;
+  - subject marks against the printed total;
+  - GPA against its scale;
+  - an impossible year;
+  - any field read with less than 70% confidence.
 
-## License
+  A failed check becomes a visible warning, never a silent fix.
+- **It may guess.** The transcription prompt forbids fixing or completing values. Every value keeps the exact source text it came from, shown beside the registry value.
+- **It may be unsure which record is meant.** The agent asks the officer (`ask_user`) instead of swapping numbers silently.
+- **Gemini is overloaded or down:**
+  - one retry, then the fallback models;
+  - if planning still fails, a fixed **standard procedure** runs the same tools in a fixed order.
+- **The model stops early.** The desk runs the comparison itself, so a case is never left half done.
+- **The registrar is down:**
+  - one automatic retry;
+  - then the agent tells the officer and asks;
+  - after repeated failures it stops with "Nothing was sent".
+- **It may go somewhere it should not:**
+  - emails can only go to an address the user typed;
+  - the email text is built from the checks by a template, so it cannot claim more than the checks found.
+- **It may simply be wrong.** The Evaluation page runs all 11 sample cases end to end and shows misses openly, next to the expected verdict.
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+## Bonus points from the brief
+
+- **Memory between sessions:**
+  - every case, step, answer and decision is stored;
+  - document readings are cached by file hash, so the same file is not read twice;
+  - a paused run resumes from its saved conversation.
+- **The agent checks its own output:** code self-checks on every reading, and rule-based comparison.
+- **More than one language:**
+  - requests in English or Bahasa Indonesia;
+  - documents in either language;
+  - the result email in the language of the request.
+- **Evaluation:** `/evaluation` runs 11 tasks and reports how many verdicts were right, plus the measured agent time.
+
+## Run it locally
+
+Requirements: PHP 8.3 with the sqlite and curl extensions, Composer, Node 20+, and a Gemini API key ([free tier](https://aistudio.google.com/apikey)).
+
+```bash
+git clone https://github.com/resandy008-ship-it/veridesk && cd veridesk
+composer install && npm install && npm run build
+cp .env.example .env && php artisan key:generate
+# put your key in .env: GEMINI_API_KEY=...
+php artisan migrate --seed
+```
+
+Then start three processes, each in its own terminal:
+
+```bash
+php -S 127.0.0.1:8001 registrar-api/index.php              # the University Registrar API (demo)
+php artisan serve --port=8000                               # the app: http://127.0.0.1:8000
+php artisan queue:work --timeout=600 --tries=1              # runs the agent
+```
+
+Tests (no network, no tokens: Gemini and the registrar are faked):
+
+```bash
+php artisan test
+```
+
+The sample documents are already in `public/samples`. To render them again with headless Chrome:
+
+```bash
+php artisan veridesk:specimens
+```
+
+## Code map
+
+| Path | What it is |
+|---|---|
+| `app/Agent/AgentRunner.php` | the plan, the tool loop, pause and resume, the safety rules, the standard procedure |
+| `app/Agent/DocumentReader.php`, `SelfCheck.php` | Gemini vision transcription and the code checks on it |
+| `app/Agent/Verifier.php` | the rule-based comparison that decides the verdict |
+| `app/Agent/Registrar.php`, `registrar-api/` | the HTTP client and the separate demo registry service (API key, not-found, name search, switchable outage) |
+| `app/Agent/EmailDrafter.php` | the template result email (English and Bahasa Indonesia) |
+| `app/Agent/Gemini.php` | the Gemini client: retry, fallback models, JSON schema |
+| `app/Livewire/CasePage.php` | the officer's live case page: questions, approval |
+| `app/Filament/Resources/Applications/` | the reviewer desk: masked numbers, decisions, audit log |
+| `app/Jobs/RunEvaluation.php`, `app/Support/SampleCases.php` | the evaluation and the 11 sample cases |
+| `tests/` | agent loop, safety rules, approval, masking, decisions, evaluation |
+
+## Built with
+
+- Laravel 13, Filament 4, Livewire 3, Tailwind CSS 4, SQLite
+- Google Gemini API: `gemini-3.5-flash-lite`, with `gemini-3-flash-preview` and `gemini-3.1-flash-lite` as fallbacks
+- Headless Chrome to render the fictional sample documents
+- **AI coding assistant:** I directed Claude Code (Anthropic), which wrote most of the code during the hackathon window. I made the product decisions, tested every stage, and recorded the demo.
+
+## Limits and next steps
+
+- The registry is a demo service with fictional records. A real deployment would connect to official sources, such as DigiLocker / the National Academic Depository in India and PDDikti in Indonesia, under their terms.
+- The officer's case page is open to anyone who has its unguessable link. A real deployment would put it behind sign-in.
+- Emails go to the application log in this demo, not to a real inbox.
