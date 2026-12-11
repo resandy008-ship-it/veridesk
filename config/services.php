@@ -36,7 +36,7 @@ return [
     ],
 
     'registrar' => [
-        'url' => env('REGISTRAR_URL', 'http://registrar.test'),
+        'url' => env('REGISTRAR_URL', 'http://127.0.0.1:8001'),
         'key' => env('REGISTRAR_API_KEY', 'demo-registrar-key'),
     ],
 
