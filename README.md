@@ -16,11 +16,11 @@ Built solo for the Edvinci AI Hackathon 2026, track 04 (Open innovation).
 
 **The task today, by hand:** in my own experience, checking one file takes **1 to 2 working days**. The officer reads the document, writes to or calls the university, waits for an answer, compares the details field by field, and writes back. Some institutions still want everything on paper.
 
-**With VeriDesk:** the officer types one sentence and attaches the file. The agent finishes the check and drafts the reply in a **median of about _N_ seconds** of agent time, measured on the Evaluation page. The officer still makes every decision that matters.
+**With VeriDesk:** the officer types one sentence and attaches the file. The agent finishes the check and drafts the reply in a **median of about 30 seconds** of agent time (first full evaluation run, 11 of 11 verdicts correct; live numbers on the Evaluation page). The officer still makes every decision that matters.
 
 | | By hand | VeriDesk |
 |---|---|---|
-| Time per file | 1-2 working days (my experience) | about _N_ s of agent time (measured, see `/evaluation`) |
+| Time per file | 1-2 working days (my experience) | about 30 s of agent time (measured, see `/evaluation`) |
 | Who decides | the officer | still the officer: the agent never sends or approves anything |
 | Evidence | notes and email threads | every field, its source text, the registry value, the rule that judged it, and an audit log |
 
