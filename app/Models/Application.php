@@ -14,6 +14,7 @@ class Application extends Model
     {
         return [
             'verdict_reasons' => 'array',
+            'agent_state' => 'array',
             'started_at' => 'datetime',
             'finished_at' => 'datetime',
         ];
