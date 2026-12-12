@@ -15,4 +15,10 @@ php artisan optimize
 # The agent worker; restarted if it ever exits.
 (while true; do php artisan queue:work --timeout=600 --tries=1 --sleep=1 || true; sleep 2; done) &
 
+# Free instances sleep after 15 idle minutes, and GitHub's scheduled ping proved unreliable,
+# so the app pings its own public address (through Render's proxy, which counts as a visit).
+if [ -n "$RENDER_EXTERNAL_URL" ]; then
+    (while true; do sleep 600; php -r "@file_get_contents(getenv('RENDER_EXTERNAL_URL').'/up');"; done) &
+fi
+
 exec php artisan serve --host=0.0.0.0 --port="${PORT}" --no-reload
