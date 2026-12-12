@@ -200,4 +200,31 @@ class AgentRunnerTest extends TestCase
         $this->assertSame('awaiting_confirmation', $case->status);
         $this->assertSame(['hr@acme.example'], $case->emails->pluck('to')->all());
     }
+
+    public function test_no_to_retrying_a_dead_registry_stops_in_code(): void
+    {
+        $case = $this->newCase();
+        $doc = $case->documents->first()->id;
+
+        Http::fake([
+            'generativelanguage.googleapis.com/*' => Http::sequence()
+                ->push(self::text(['goal' => 'Verify.', 'applicant_name' => 'Priya Sharma', 'requester_email' => 'hr@acme.example', 'send_email' => true, 'reply_language' => 'en', 'steps' => []]))
+                ->push(self::fnCall('read_document', ['document_id' => $doc]))
+                ->push(self::reading())
+                ->push(self::fnCall('lookup_registry', ['country' => 'IN', 'document_number' => 'KU23-104582']))
+                ->push(self::fnCall('ask_user', ['question' => 'The registry is not answering. Should I try again?']))
+                ->push(self::fnCall('draft_email', ['to' => 'hr@acme.example'])), // must never be reached
+            '*/records/IN/*' => Http::response(['error' => 'registry_unavailable'], 503),
+        ]);
+
+        app(AgentRunner::class)->run($case);
+        $this->assertSame('awaiting_input', $case->fresh()->status);
+
+        app(AgentRunner::class)->run($case->fresh(), 'No');
+        $case->refresh();
+
+        $this->assertSame('failed', $case->status);
+        $this->assertSame(0, $case->steps()->where('tool', 'draft_email')->count(), 'the model got no turn after "No"');
+        $this->assertSame(0, $case->emails()->count());
+    }
 }

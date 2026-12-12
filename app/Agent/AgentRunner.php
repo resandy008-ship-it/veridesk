@@ -125,6 +125,12 @@ class AgentRunner
     {
         if ($answer !== null && isset($this->state['pending'])) {
             $this->answerPending($answer);
+            // "No" to retrying a registry that never answered ends the run here, in code: the model gets no further turn.
+            if (($this->state['registry_failures'] ?? 0) > 0 && ! ($this->state['registry_answered'] ?? false) && ! preg_match('/^\s*(y|yes|ya|iya|ok|try)/i', $answer)) {
+                $this->complete();
+
+                return;
+            }
         }
 
         while ($this->state['calls'] < self::MAX_TOOL_CALLS) {
@@ -365,7 +371,9 @@ class AgentRunner
             return [['error' => "I can only write to an address the user gave in the request, not {$to}."], 'failed'];
         }
 
-        $draft = EmailDrafter::draft($this->case->fresh(), $email, $language ?? $this->case->reply_language);
+        // A request written in Indonesian gets an Indonesian reply, whatever language the model picks.
+        $indonesian = preg_match('/\b(tolong|mohon|cek|periksa|kirim|kirimkan|hasilnya|sudah|apakah)\b/i', $this->case->request_text);
+        $draft = EmailDrafter::draft($this->case->fresh(), $email, $indonesian ? 'id' : ($language ?? $this->case->reply_language));
         $this->save(['requester_email' => $email]);
 
         return [['draft_id' => $draft->id, 'status' => 'Saved as a draft. It is sent only after the user approves it.'], 'ok'];
