@@ -2,7 +2,7 @@
 
 **An AI agent that verifies academic documents for a real verification officer: it reads the marksheet or diploma, checks it with the university registrar, explains every finding, and prepares the result email. Nothing is sent until a person approves it.**
 
-Built solo for the Edvinci AI Hackathon 2026, track 04 (Open innovation).
+Built solo for the Edvinci AI Hackathon 2026, track 04 (Open innovation). **Open source under the [MIT license](LICENSE)**: anyone may use, adapt and extend it (see [Open source](#open-source-help-it-reach-more-people)).
 
 - Live demo: **https://veridesk-v9gh.onrender.com** (free hosting: the demo database resets on each deploy)
 - Demo video: _link added after recording_
@@ -187,6 +187,38 @@ The [`Dockerfile`](Dockerfile) runs everything in one container:
 - Google Gemini API: `gemini-3.5-flash-lite`, with `gemini-3-flash-preview` and `gemini-3.1-flash-lite` as fallbacks
 - Headless Chrome to render the fictional sample documents
 - **AI coding assistant:** I directed Claude Code (Anthropic), which wrote most of the code during the hackathon window. I made the product decisions, tested every stage, and recorded the demo.
+
+## Open source: help it reach more people
+
+Checking a document is a small task, but it is repeated for every applicant, every hire and every scholarship, and the person waiting on the other end is usually a student or a new graduate. VeriDesk is released under the MIT license, so that whoever has that problem can run it, adapt it to their own registry and country, and share their improvements back.
+
+**Who it can help:**
+- **Admissions offices** confirming applicants' marksheets before an offer.
+- **HR and background-check teams** verifying a candidate's degree.
+- **Scholarship, credential-evaluation and licensing bodies** that handle the same documents in volume.
+- **Students and graduates**, who wait days for a confirmation that could take minutes.
+- **University registrars**, who answer fewer of the same verification emails by hand.
+
+**How to extend it** (each point names where the change goes):
+
+| You want to | Change this | The agent itself |
+|---|---|---|
+| Connect a real registry | Put an adapter in front of the official source that answers like [`registrar-api/`](registrar-api/index.php), then set `REGISTRAR_URL` and `REGISTRAR_API_KEY`. The contract is described below. | unchanged |
+| Add a country | Add its number format in `SelfCheck::NUMBER_FORMATS`, sample cases in `SampleCases`, and a reply template in `EmailDrafter` | unchanged |
+| Add a document type (transcript, professional certificate) | Add its fields in `DocumentReader::FIELDS` and its rules in `Verifier` | unchanged |
+| Add or tighten a rule | Add one check in `Verifier` that has a reason, plus a test in `tests/Unit/VerifierRulesTest.php` | unchanged |
+| Use another AI model | Set `GEMINI_MODEL` and `GEMINI_FALLBACK_MODEL`. Supporting another provider means changing one file, `app/Agent/Gemini.php`. | unchanged |
+
+**The registry contract.** Every endpoint takes an `X-Api-Key` header.
+
+| Request | Response |
+|---|---|
+| `GET /records/{country}/{number}` | `200` with `{country, number, full_name, date_of_birth, institution, program, graduation_year, cgpa, cgpa_scale, total_marks, max_marks, status}`, where `status` is `conferred`, `withheld` or `revoked` |
+| a number the registry does not have | `404` |
+| `GET /search?country=IN&name=...` | `200` with `{candidates: [{number, full_name, institution, graduation_year, similarity}]}` |
+| any request while the registry is down | `503`. The agent then retries, asks the officer, and stops safely. |
+
+Contributions are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) lists the four rules every change must keep, such as "code decides the verdict" and "nothing leaves without a person".
 
 ## Limits and next steps
 

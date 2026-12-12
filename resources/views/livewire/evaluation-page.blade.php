@@ -45,19 +45,19 @@
     @if ($run)
         {{-- Below sm each row is a stacked card; from sm up it is a normal table. --}}
         <div class="card mt-6 overflow-hidden">
-            <table class="block w-full text-left text-sm sm:table">
-                <thead class="hidden bg-slate-50 sm:table-header-group text-xs uppercase tracking-wide text-slate-500">
+            <table class="block w-full text-left text-sm md:table">
+                <thead class="hidden bg-slate-50 md:table-header-group text-xs uppercase tracking-wide text-slate-500">
                     <tr><th class="px-4 py-3">Case</th><th class="px-4 py-3">Expected</th><th class="px-4 py-3">Agent</th><th class="px-4 py-3">Agent time</th><th class="px-4 py-3"></th></tr>
                 </thead>
-                <tbody class="block divide-y divide-slate-200 sm:table-row-group sm:divide-slate-100">
+                <tbody class="block divide-y divide-slate-200 md:table-row-group md:divide-slate-100">
                     @foreach ($run->results as $r)
-                        <tr class="block p-4 sm:table-row sm:p-0">
-                            <td class="block pb-2 sm:table-cell sm:px-4 sm:py-3">
+                        <tr class="block p-4 md:table-row md:p-0">
+                            <td class="block pb-2 md:table-cell md:px-4 md:py-3">
                                 <a href="{{ asset("samples/{$r['key']}.png") }}" target="_blank" class="font-medium hover:underline">{{ $r['title'] }}</a>
                             </td>
-                            <td class="flex justify-between gap-3 py-1 sm:table-cell sm:px-4 sm:py-3"><span class="text-slate-500 sm:hidden">Expected</span><span class="rounded-full px-2 py-0.5 text-xs font-medium {{ $pill[$r['expected']] }}">{{ $label[$r['expected']] }}</span></td>
-                            <td class="flex justify-between gap-3 py-1 sm:table-cell sm:px-4 sm:py-3">
-                                <span class="text-slate-500 sm:hidden">Agent</span>
+                            <td class="flex justify-between gap-3 py-1 md:table-cell md:px-4 md:py-3"><span class="text-slate-500 md:hidden">Expected</span><span class="whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium {{ $pill[$r['expected']] }}">{{ $label[$r['expected']] }}</span></td>
+                            <td class="flex justify-between gap-3 py-1 md:table-cell md:px-4 md:py-3">
+                                <span class="text-slate-500 md:hidden">Agent</span>
                                 @if ($r['status'] === 'pending')
                                     <span class="text-slate-500">waiting</span>
                                 @elseif ($r['actual'])
@@ -68,8 +68,8 @@
                                     <span class="font-semibold text-rose-700">✗ no verdict ({{ $r['status'] }})</span>
                                 @endif
                             </td>
-                            <td class="flex justify-between gap-3 py-1 font-mono text-xs text-slate-600 sm:table-cell sm:px-4 sm:py-3"><span class="font-sans text-sm text-slate-500 sm:hidden">Agent time</span>{{ isset($r['agent_ms']) ? number_format($r['agent_ms'] / 1000, 1).' s' : '' }}</td>
-                            <td class="block sm:table-cell sm:px-4 sm:py-3 sm:text-right">
+                            <td class="flex justify-between gap-3 py-1 font-mono text-xs text-slate-600 md:table-cell md:px-4 md:py-3"><span class="font-sans text-sm text-slate-500 md:hidden">Agent time</span>{{ isset($r['agent_ms']) ? number_format($r['agent_ms'] / 1000, 1).' s' : '' }}</td>
+                            <td class="block md:table-cell md:px-4 md:py-3 md:text-right">
                                 @isset($r['case'])<a href="{{ route('cases.show', $r['case']) }}" class="inline-flex min-h-11 items-center font-medium text-teal-700 hover:underline">See what the agent did</a>@endisset
                             </td>
                         </tr>

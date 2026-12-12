@@ -134,22 +134,22 @@
                 <h2 class="eyebrow">Checks (decided by fixed rules, not by the AI)</h2>
                 {{-- Below sm each check is a stacked card; from sm up it is a normal table. --}}
                 <div class="card mt-3 overflow-hidden">
-                    <table class="block w-full text-left text-sm sm:table">
-                        <thead class="hidden bg-slate-50 sm:table-header-group text-xs uppercase tracking-wide text-slate-500">
+                    <table class="block w-full text-left text-sm md:table">
+                        <thead class="hidden bg-slate-50 md:table-header-group text-xs uppercase tracking-wide text-slate-500">
                             <tr><th class="px-4 py-3">Check</th><th class="px-4 py-3">On the document</th><th class="px-4 py-3">In the registry</th><th class="px-4 py-3">Result</th></tr>
                         </thead>
-                        <tbody class="block divide-y divide-slate-200 sm:table-row-group sm:divide-slate-100">
+                        <tbody class="block divide-y divide-slate-200 md:table-row-group md:divide-slate-100">
                             @foreach ($case->checks as $check)
-                                <tr class="block space-y-2 p-4 align-top sm:table-row sm:space-y-0 sm:p-0">
-                                    <td class="block font-semibold capitalize sm:table-cell sm:px-4 sm:py-3 sm:font-medium sm:normal-case">{{ $check->field === 'gpa' ? 'GPA' : str_replace('_', ' ', $check->field) }}</td>
-                                    <td class="block wrap-anywhere sm:table-cell sm:px-4 sm:py-3">
-                                        <span class="block text-xs text-slate-500 sm:hidden">On the document</span>
+                                <tr class="block space-y-2 p-4 align-top md:table-row md:space-y-0 md:p-0">
+                                    <td class="block font-semibold capitalize md:table-cell md:px-4 md:py-3 md:font-medium md:normal-case">{{ $check->field === 'gpa' ? 'GPA' : str_replace('_', ' ', $check->field) }}</td>
+                                    <td class="block wrap-anywhere md:table-cell md:px-4 md:py-3">
+                                        <span class="block text-xs text-slate-500 md:hidden">On the document</span>
                                         {{ $check->document_value ?? '-' }}
                                         @if ($check->confidence !== null && $check->confidence < 0.9)<span class="text-xs text-amber-700">({{ round($check->confidence * 100) }}% sure)</span>@endif
                                         @if ($check->source_snippet)<p class="text-xs text-slate-500">“{{ \Illuminate\Support\Str::limit($check->source_snippet, 80) }}”</p>@endif
                                     </td>
-                                    <td class="block wrap-anywhere sm:table-cell sm:px-4 sm:py-3"><span class="block text-xs text-slate-500 sm:hidden">In the registry</span>{{ $check->registry_value ?? '-' }}</td>
-                                    <td class="block sm:table-cell sm:px-4 sm:py-3 {{ $resultStyle[$check->result] }}"><span class="mr-1 rounded-full px-2 py-0.5 text-xs font-semibold uppercase {{ $resultBadge[$check->result] }}">{{ $check->result }}</span> {{ $check->reason }}</td>
+                                    <td class="block wrap-anywhere md:table-cell md:px-4 md:py-3"><span class="block text-xs text-slate-500 md:hidden">In the registry</span>{{ $check->registry_value ?? '-' }}</td>
+                                    <td class="block md:table-cell md:px-4 md:py-3 {{ $resultStyle[$check->result] }}"><span class="mr-1 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold uppercase {{ $resultBadge[$check->result] }}">{{ $check->result }}</span> {{ $check->reason }}</td>
                                 </tr>
                             @endforeach
                         </tbody>
