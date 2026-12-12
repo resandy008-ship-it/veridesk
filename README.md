@@ -5,7 +5,7 @@
 Built solo for the Edvinci AI Hackathon 2026, track 04 (Open innovation). **Open source under the [MIT license](LICENSE)**: anyone may use, adapt and extend it (see [Open source](#open-source-help-it-reach-more-people)).
 
 - Live demo: **https://veridesk-v9gh.onrender.com** (free hosting: the demo database resets on each deploy)
-- Demo video: _link added after recording_
+- Demo video (2:58): **https://youtu.be/KjclBwxkBic**
 - Reviewer desk login: `reviewer@veridesk.test` / `veridesk-reviewer` (identity numbers masked) or `admin@veridesk.test` / `veridesk-admin` (public demo accounts)
 
 > Every person, document, institution and registry record in this project is fictional. The sample documents carry a SPECIMEN watermark and do not copy any real institution's design.
@@ -186,8 +186,36 @@ The [`Dockerfile`](Dockerfile) runs everything in one container:
 - Laravel 13, Filament 4, Livewire 3, Tailwind CSS 4, SQLite
 - Google Gemini API: `gemini-3.5-flash-lite`, with `gemini-3-flash-preview` and `gemini-3.1-flash-lite` as fallbacks
 - Headless Chrome to render the fictional sample documents
-- **AI coding assistant:** I directed Claude Code (Anthropic), which wrote most of the code during the hackathon window. I made the product decisions, tested every stage, and recorded the demo.
+- **AI coding assistant:** Claude Code (Anthropic), see below.
 - **Timeline:** before kickoff I only sketched the idea and the flow, as the rules allow. All code was written after kickoff (Fri 11 Dec, 22:30 WIB) with Claude Code. That is why the first commits come only minutes apart.
+
+### How I used AI coding assistants
+
+I built VeriDesk with Claude Code (Anthropic) as my coding assistant. I set the direction, tested it as a real user, and decided every change. Claude Code wrote almost all of the code.
+
+**What I did**
+- **Chose the problem.** It comes from my own work: checking a document by hand takes one to two working days per file. I chose track 04 and decided who the product is for: the verification officer, with the applicant and the reviewer around them.
+- **Set the rules the product follows.**
+  - The AI reads, but code decides the verdict.
+  - Nothing is sent without a person's Approve.
+  - Only fictional documents are used, marked SPECIMEN.
+- **Chose the stack and the hosting.** Laravel, Filament and Gemini, deployed from my own GitHub and Render accounts.
+- **Tested it as a real user and changed the design.** Early on I uploaded my own school certificate and got Mismatch, and I found the flow confusing. From that test:
+  - the home page now explains who does what;
+  - school certificates and unknown numbers give Needs review instead of Mismatch;
+  - the upload form warns not to use real documents.
+
+  I also had my test data deleted from the live site.
+- **Asked for it to be open source** and for the README to explain who it helps and how others can extend it.
+- **Ran the review loop.** I had a second Claude model act as a judge and as a first-time user, and kept going until neither found anything material. This took three rounds. The commit messages show what each round fixed.
+- **Made the demo.** I presented and recorded the voice-over from the script, and directed the edit: cut the stumbles, keep it under three minutes, captions that match the script.
+- **Checked the entry against the rules** before submitting.
+
+**What Claude Code did**
+- Wrote almost all of the code from my instructions, during the hackathon window. That covers the app, the tests, the fictional sample documents and this README.
+- Recorded the screen with a script and edited the video (cutting pauses, speeding it up, adding captions).
+
+The Gemini API key stays in environment variables and is never committed.
 
 ## Open source: help it reach more people
 
