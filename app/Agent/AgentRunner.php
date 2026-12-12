@@ -31,8 +31,9 @@ class AgentRunner
         3. Look the document number up with lookup_registry. If it is not found, call search_registry_by_name.
            If a candidate's number differs from what you read by one or two characters, call ask_user: quote both numbers
            and ask whether to compare against that record. Never swap numbers silently.
-        4. If the registry is unavailable (the system has already retried once), call ask_user: ask whether to try again or stop.
-           Never invent registry data.
+        4. If the registry is unavailable (the system has already retried once), call ask_user with a yes/no question:
+           "The registry is not answering. Should I try again?" On yes, look it up again. On no, call finish: there is
+           nothing to compare with, so do not call compare_with_registry. Never invent registry data.
         5. Then call compare_with_registry. It computes the verdict with fixed rules. You never decide or change the verdict.
            If the document is not an academic record, still call compare_with_registry (registry_number empty) so the reason is recorded.
         6. If the request asks for the result to be sent to someone, call draft_email with that exact address. It is only a draft:
@@ -228,7 +229,7 @@ class AgentRunner
                 'read_document' => [$this->readDocument((int) ($args['document_id'] ?? 0)), 'ok'],
                 'lookup_registry' => $this->lookup($args['country'] ?? '', $args['document_number'] ?? ''),
                 'search_registry_by_name' => $this->search($args['country'] ?? '', $args['full_name'] ?? ''),
-                'compare_with_registry' => [$this->compare((int) ($args['document_id'] ?? 0), $args['registry_number'] ?? ''), 'ok'],
+                'compare_with_registry' => $this->compare((int) ($args['document_id'] ?? 0), $args['registry_number'] ?? ''),
                 'draft_email' => $this->draftEmail($args['to'] ?? '', $args['language'] ?? null),
                 default => [['error' => "Unknown tool {$name}."], 'failed'],
             };
@@ -272,6 +273,7 @@ class AgentRunner
             return $this->registryDown($e);
         }
 
+        $this->state['registry_answered'] = true;
         if ($record) {
             $this->state['records'][$record['number']] = $record;
 
@@ -290,6 +292,8 @@ class AgentRunner
         } catch (RegistryUnavailable $e) {
             return $this->registryDown($e);
         }
+
+        $this->state['registry_answered'] = true;
 
         return [['candidates' => $candidates], 'ok'];
     }
@@ -318,16 +322,26 @@ class AgentRunner
         return [['error' => 'registry_unavailable', 'message' => $e->getMessage()], 'failed'];
     }
 
+    /** @return array{0: array, 1: string} */
     private function compare(int $documentId, string $registryNumber): array
     {
         $reading = $this->state['readings'][$documentId] ?? collect($this->state['readings'] ?? [])->first();
         if (! $reading) {
-            return ['error' => 'Read the document first.'];
+            return [['error' => 'Read the document first.'], 'failed'];
+        }
+
+        // A registry that never answered says nothing about the document: "no record" must not turn into a Mismatch.
+        if (($reading['document_type'] ?? null) !== 'other' && ! ($this->state['registry_answered'] ?? false) && ($this->state['registry_failures'] ?? 0) > 0) {
+            return [['error' => 'registry_unavailable', 'message' => 'The registry never answered, so there is nothing to compare with. No verdict was given.'], 'failed'];
         }
 
         $record = $registryNumber !== '' ? ($this->state['records'][$registryNumber] ?? null) : null;
         if ($registryNumber !== '' && ! $record) {
-            $record = $this->registrar->lookup($this->case->country ?? $reading['country'], $registryNumber);
+            try {
+                $record = $this->registrar->lookup($this->case->country ?? $reading['country'], $registryNumber);
+            } catch (RegistryUnavailable $e) {
+                return $this->registryDown($e);
+            }
         }
 
         $result = Verifier::verify($this->case, $reading, $record, [
@@ -336,7 +350,7 @@ class AgentRunner
         ]);
         $this->state['compared'] = true;
 
-        return $result + ['checks' => $this->case->checks()->get(['field', 'result', 'reason'])->toArray()];
+        return [$result + ['checks' => $this->case->checks()->get(['field', 'result', 'reason'])->toArray()], 'ok'];
     }
 
     /** @return array{0: array, 1: string} */

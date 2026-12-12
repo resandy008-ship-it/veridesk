@@ -148,4 +148,32 @@ class AgentRunnerTest extends TestCase
         $this->assertSame(0, $case->emails()->count());
         $this->assertStringContainsString('Nothing was sent', $case->steps->last()->reason);
     }
+
+    public function test_an_unreachable_registry_never_becomes_a_mismatch(): void
+    {
+        // Seen live: registry down, the officer says stop, the model still compares and drafts an email.
+        $case = $this->newCase();
+        $doc = $case->documents->first()->id;
+        $lookup = self::fnCall('lookup_registry', ['country' => 'IN', 'document_number' => 'KU23-104582']);
+
+        Http::fake([
+            'generativelanguage.googleapis.com/*' => Http::sequence()
+                ->push(self::text(['goal' => 'Verify.', 'applicant_name' => 'Priya Sharma', 'requester_email' => 'hr@acme.example', 'send_email' => true, 'reply_language' => 'en', 'steps' => []]))
+                ->push(self::fnCall('read_document', ['document_id' => $doc]))
+                ->push(self::reading())
+                ->push($lookup)
+                ->push(self::fnCall('compare_with_registry', ['document_id' => $doc, 'registry_number' => '']))
+                ->push(self::fnCall('draft_email', ['to' => 'hr@acme.example']))
+                ->push(self::fnCall('finish', ['summary' => 'Stopped.'])),
+            '*/records/IN/*' => Http::response(['error' => 'registry_unavailable'], 503),
+        ]);
+
+        app(AgentRunner::class)->run($case);
+        $case->refresh();
+
+        $this->assertSame('failed', $case->status);
+        $this->assertNull($case->verdict);
+        $this->assertSame(0, $case->checks()->count());
+        $this->assertSame(0, $case->emails()->count());
+    }
 }
