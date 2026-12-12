@@ -14,6 +14,9 @@ use Filament\Schemas\Schema;
 
 class ApplicationInfolist
 {
+    /** Stored values shown in the audit log as people read them. */
+    private const LABELS = ['needs_review' => 'Needs review', 'mismatch' => 'Mismatch', 'verified' => 'Verified'] + self::DECISIONS;
+
     public const DECISIONS = ['approved' => 'Approved', 'rejected' => 'Rejected', 'reupload_requested' => 'Re-upload requested'];
 
     public static function configure(Schema $schema): Schema
@@ -61,7 +64,7 @@ class ApplicationInfolist
                                     TableColumn::make('Result'),
                                 ])
                                 ->schema([
-                                    TextEntry::make('field')->formatStateUsing(fn (string $state) => ucfirst(str_replace('_', ' ', $state))),
+                                    TextEntry::make('field')->formatStateUsing(fn (string $state) => $state === 'gpa' ? 'GPA' : ucfirst(str_replace('_', ' ', $state))),
                                     TextEntry::make('document_value')->placeholder('-')
                                         ->formatStateUsing(fn ($state, $record) => Mask::field($record->field, $state))
                                         ->helperText(fn ($record) => $record->source_snippet && ! in_array($record->field, Mask::FIELDS, true)
@@ -82,10 +85,11 @@ class ApplicationInfolist
                             ->table([TableColumn::make('#'), TableColumn::make('Step'), TableColumn::make('Why'), TableColumn::make('Status')])
                             ->schema([
                                 TextEntry::make('position'),
-                                TextEntry::make('tool')->state(fn ($record) => $record->tool ?? $record->type),
+                                TextEntry::make('tool')->state(fn ($record) => ucfirst(str_replace('_', ' ', $record->tool ?? $record->type))),
                                 TextEntry::make('reason')->placeholder('-')
+                                    ->formatStateUsing(fn ($state) => Mask::text($state))
                                     ->helperText(fn ($record) => $record->type === 'question'
-                                        ? 'Q: '.($record->input['question'] ?? '').' A: '.($record->output['answer'] ?? 'not answered yet') : null),
+                                        ? Mask::text('Q: '.($record->input['question'] ?? '').' A: '.($record->output['answer'] ?? 'not answered yet')) : null),
                                 TextEntry::make('status')->badge()
                                     ->color(fn (string $state) => match ($state) { 'ok' => 'success', 'failed' => 'danger', default => 'warning' }),
                             ]),
@@ -113,10 +117,10 @@ class ApplicationInfolist
                             ->table([TableColumn::make('When'), TableColumn::make('Who'), TableColumn::make('What'), TableColumn::make('Details')])
                             ->schema([
                                 TextEntry::make('created_at')->since(),
-                                TextEntry::make('actor')->state(fn ($record) => $record->user?->name ?? ucfirst($record->actor)),
+                                TextEntry::make('actor')->state(fn ($record) => $record->user?->name ?? (['agent' => 'Agent'][$record->actor] ?? 'Officer')),
                                 TextEntry::make('action')->formatStateUsing(fn (string $state) => ucfirst(str_replace('_', ' ', $state))),
                                 TextEntry::make('details')->placeholder('-')
-                                    ->state(fn ($record) => $record->details ? collect($record->details)->map(fn ($v, $k) => "{$k}: ".(is_scalar($v) ? $v : json_encode($v)))->implode(' · ') : null),
+                                    ->state(fn ($record) => $record->details ? Mask::text(collect($record->details)->map(fn ($v, $k) => ucfirst(str_replace('_', ' ', $k)).': '.(is_scalar($v) ? (self::LABELS[$v] ?? $v) : json_encode($v)))->implode(' · ')) : null),
                             ]),
                     ]),
             ]);

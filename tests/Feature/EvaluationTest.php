@@ -20,6 +20,10 @@ class EvaluationTest extends TestCase
     public function test_an_evaluation_queues_every_sample_case_and_has_a_cooldown(): void
     {
         Queue::fake();
+        Http::fake(['*/outage' => Http::sequence()->push(['outage' => true, 'until' => time() + 300])->whenEmpty(Http::response(['outage' => false, 'until' => null]))]);
+
+        Livewire::test(EvaluationPage::class)->call('runEvaluation')->assertSet('message', fn ($m) => str_contains($m, 'outage'));
+        $this->assertSame(0, EvalRun::count(), 'no run while the registry is switched off');
 
         Livewire::test(EvaluationPage::class)->call('runEvaluation')->assertSet('message', null);
         $run = EvalRun::sole();

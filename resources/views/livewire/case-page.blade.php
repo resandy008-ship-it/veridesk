@@ -28,10 +28,16 @@
             @if ($case->verdict)
                 <span class="rounded-full px-3 py-1 font-semibold {{ $verdictStyle[$case->verdict] }}">{{ $verdictLabel[$case->verdict] }}</span>
             @endif
+            @if ($case->verdict && ! $working)
+                <span class="rounded-full px-3 py-1 font-medium {{ in_array($case->decision, ['rejected', 'reupload_requested'], true) ? 'bg-rose-100 text-rose-800' : ($case->decision ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600') }}">
+                    Reviewer: {{ ['approved' => 'approved', 'rejected' => 'rejected', 'reupload_requested' => 'new upload requested'][$case->decision] ?? 'waiting' }}
+                </span>
+            @endif
             @if ($case->duration_ms)
                 <span class="text-slate-500">Agent time {{ number_format($case->duration_ms / 1000, 1) }} s</span>
             @endif
-            @if ($case->status === 'failed')
+            @if ($case->status === 'failed' || $stuck)
+                @if ($stuck)<span class="text-amber-800">No progress for 5 minutes.</span>@endif
                 <button wire:click="retry" class="btn btn-ghost px-4">Try again</button>
             @endif
         </div>
@@ -82,7 +88,7 @@
                                 <div class="flex items-start justify-between gap-3">
                                     <p>
                                         <span class="font-semibold">{{ $toolLabel[$step->tool] ?? ucfirst($step->type) }}</span>
-                                        @if ($step->status !== 'ok')<span class="ml-1 rounded-full px-2 py-0.5 text-xs font-medium {{ $step->status === 'failed' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-900' }}">{{ $step->status }}</span>@endif
+                                        @if ($step->type === 'tool' && $step->status === 'failed')<span class="ml-1 rounded-full px-2 py-0.5 text-xs font-medium {{ $step->status === 'failed' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-900' }}">{{ $step->status }}</span>@endif
                                     </p>
                                     @if ($step->duration_ms)<span class="shrink-0 font-mono text-xs text-slate-500">{{ number_format($step->duration_ms / 1000, 1) }} s</span>@endif
                                 </div>
@@ -174,15 +180,24 @@
                     <div class="flex gap-2"><dt class="w-16 shrink-0 text-slate-500">Subject</dt><dd class="min-w-0 font-medium wrap-anywhere">{{ $draft->subject }}</dd></div>
                 </dl>
                 <pre class="mt-3 whitespace-pre-wrap rounded-lg bg-slate-50 p-3 font-sans text-sm ring-1 ring-slate-200 wrap-anywhere sm:p-4">{{ $draft->body }}</pre>
+                @if (in_array($case->decision, ['rejected', 'reupload_requested'], true))
+                    <p class="mt-3 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800 wrap-anywhere">
+                        The reviewer {{ $case->decision === 'rejected' ? 'rejected this file' : 'asked for a new upload' }}: “{{ $case->decision_note }}” Check with them before you send this result.
+                    </p>
+                @endif
                 <div class="mt-4 flex flex-col gap-2 sm:flex-row">
                     <button wire:click="approveEmail({{ $draft->id }})" wire:confirm="Send this email to {{ $draft->to }}? This cannot be undone."
                             class="btn btn-primary min-h-12 px-5 text-base sm:min-h-11 sm:text-sm">Approve and send</button>
-                    <button wire:click="discardEmail({{ $draft->id }})" class="btn btn-ghost min-h-12 px-5 text-base sm:min-h-11 sm:text-sm">Discard</button>
+                    <button wire:click="discardEmail({{ $draft->id }})" wire:confirm="Discard this email? Nothing will be sent." class="btn btn-ghost min-h-12 px-5 text-base sm:min-h-11 sm:text-sm">Discard</button>
                 </div>
             </section>
         @elseif ($sent)
             <p class="order-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800 wrap-anywhere lg:order-none lg:col-span-5">
                 Sent to {{ $sent->to }} {{ $sent->approved_at->diffForHumans() }}, after your approval. (Demo: emails go to the server log, not a real inbox.)
+            </p>
+        @elseif ($discarded)
+            <p class="order-3 rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700 wrap-anywhere lg:order-none lg:col-span-5">
+                You discarded the email to {{ $discarded->to }}. Nothing was sent.
             </p>
         @endif
     </div>

@@ -18,6 +18,11 @@ class EvaluationPage extends Component
 
             return;
         }
+        if (rescue(fn () => app(\App\Agent\Registrar::class)->outageUntil(), null, false)) {
+            $this->message = 'The registry outage is switched on, so every case would fail. Bring the registry back on the home page first.';
+
+            return;
+        }
         // shortcut: one global cooldown protects the free Gemini quota; per-user limits would need accounts
         if ($last && $last->created_at->gt(now()->subMinutes(10))) {
             $this->message = 'The last evaluation started less than 10 minutes ago. Please look at its results.';

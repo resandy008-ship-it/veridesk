@@ -33,17 +33,24 @@ class Verifier
             return self::verdict($case);
         }
 
+        if ($reading['document_type'] === 'school') {
+            $add('document_type', 'warn', 'This is a school certificate (for example an SMA ijazah). VeriDesk checks university marksheets and degrees only, so a person must check this one by hand.');
+
+            return self::verdict($case);
+        }
+
         foreach ($reading['self_checks'] as $issue) {
             $add('self_check', 'warn', $issue['message']);
         }
 
         if (! empty($context['requested_name']) && $f('full_name')) {
             [$result, $reason] = self::nameRule($context['requested_name'], $f('full_name')['value'], 'the name in your request');
-            $add('requested_name', $result, $reason, $f('full_name'), $context['requested_name']);
+            $add('requested_name', $result, $reason, $f('full_name')); // compared with the request, not the registry
         }
 
         if (! $record) {
-            $add('registry_record', 'fail', 'The registrar has no graduate with this number'.(($context['searched'] ?? false) ? ', and no close match by name.' : '.'), $f('document_number'));
+            // Not found is not proof of forgery: the registry may simply not hold this graduate. A person decides.
+            $add('registry_record', 'warn', 'The registrar has no graduate with this number'.(($context['searched'] ?? false) ? ', and no close match by name' : '').'. The document may be forged, or the registry may not hold this record. Ask the university directly before deciding.', $f('document_number'));
 
             return self::verdict($case);
         }
@@ -84,6 +91,11 @@ class Verifier
             similar_text($a, $b, $pct);
             $same = $pct >= 80 || str_contains($a, $b) || str_contains($b, $a); // "Kaveri University" vs "Kaveri University (fictional)"
             $add('institution', $same ? 'pass' : 'warn', $same ? 'Same institution.' : 'The institution name looks different.', $f('institution'), $record['institution']);
+        }
+
+        // Name and number alone are too thin for Verified: at least one grade, year or date must agree too.
+        if ($case->checks()->whereIn('field', ['date_of_birth', 'graduation_year', 'gpa', 'total_marks'])->doesntExist()) {
+            $add('fields_compared', 'warn', 'Only the name and number could be compared: no grade, year or date of birth was read. A person should confirm.');
         }
 
         [$result, $reason] = match ($record['status']) {

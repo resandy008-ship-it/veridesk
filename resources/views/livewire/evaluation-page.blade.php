@@ -27,7 +27,7 @@
         <div class="card flex flex-col border-t-4 border-t-slate-400 p-5">
             <p class="eyebrow">The same check by hand</p>
             <p class="mt-3 text-2xl font-semibold tracking-tight lg:text-3xl">1-2 working days</p>
-            <p class="mt-1 text-sm text-slate-500">in our experience, often waiting on paper copies</p>
+            <p class="mt-1 text-sm text-slate-500">by hand, from my own experience; not measured here</p>
         </div>
     </div>
 

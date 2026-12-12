@@ -53,6 +53,7 @@ class ViewApplication extends ViewRecord
                 ]));
 
                 Notification::make()->title("{$label}: saved")->success()->send();
+                $this->redirect(static::getResource()::getUrl('view', ['record' => $this->record])); // fresh audit log and decision on screen
             });
     }
 }

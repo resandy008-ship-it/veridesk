@@ -16,7 +16,7 @@ Built solo for the Edvinci AI Hackathon 2026, track 04 (Open innovation). **Open
 
 **The task today, by hand:** in my own experience, checking one file takes **1 to 2 working days**. The officer reads the document, writes to or calls the university, waits for an answer, compares the details field by field, and writes back. Some institutions still want everything on paper.
 
-**With VeriDesk:** the officer types one sentence and attaches the file. The agent finishes the check and drafts the reply in **15 to 30 seconds** of agent time (median per file over two full evaluation runs, 11 of 11 verdicts correct in both: 15.5 s on the live server, 30 s on a laptop; live numbers on the Evaluation page). The officer still makes every decision that matters.
+**With VeriDesk:** the officer types one sentence and attaches the file. The agent finishes the check and drafts the reply in **15 to 30 seconds** of agent time (median per file over three full evaluation runs, 11 of 11 verdicts correct in each: 15.5 s on the live server, 30 s and 19.5 s on a laptop, the last one with the current rules; live numbers on the Evaluation page). The officer still makes every decision that matters.
 
 | | By hand | VeriDesk |
 |---|---|---|
@@ -84,7 +84,7 @@ The prompts are in [`app/Agent/AgentRunner.php`](app/Agent/AgentRunner.php) (`SY
 - any warning → **Needs review**;
 - otherwise **Verified**.
 
-The agent never says "fake". The worst outcome is "a person should look".
+The agent never says "fake". **Mismatch** means a field on the document contradicts the registry record (edited marks, a revoked degree, another person's number). A number the registry does not hold, a school certificate, or anything unclear is **Needs review**, so a person decides.
 
 **When the AI is wrong or unsure:**
 - **It may misread.** [`SelfCheck`](app/Agent/SelfCheck.php) checks every reading in code:
@@ -187,6 +187,7 @@ The [`Dockerfile`](Dockerfile) runs everything in one container:
 - Google Gemini API: `gemini-3.5-flash-lite`, with `gemini-3-flash-preview` and `gemini-3.1-flash-lite` as fallbacks
 - Headless Chrome to render the fictional sample documents
 - **AI coding assistant:** I directed Claude Code (Anthropic), which wrote most of the code during the hackathon window. I made the product decisions, tested every stage, and recorded the demo.
+- **Timeline:** before kickoff I only sketched the idea and the flow, as the rules allow. All code was written after kickoff (Fri 11 Dec, 22:30 WIB) with Claude Code. That is why the first commits come only minutes apart.
 
 ## Open source: help it reach more people
 
@@ -213,7 +214,7 @@ Checking a document is a small task, but it is repeated for every applicant, eve
 
 | Request | Response |
 |---|---|
-| `GET /records/{country}/{number}` | `200` with `{country, number, full_name, date_of_birth, institution, program, graduation_year, cgpa, cgpa_scale, total_marks, max_marks, status}`, where `status` is `conferred`, `withheld` or `revoked` |
+| `GET /records/{country}/{number}` | `200` with `{record: {country, number, full_name, date_of_birth, institution, program, graduation_year, cgpa, cgpa_scale, total_marks, max_marks, status}}`, where `status` is `conferred`, `withheld` or `revoked` |
 | a number the registry does not have | `404` |
 | `GET /search?country=IN&name=...` | `200` with `{candidates: [{number, full_name, institution, graduation_year, similarity}]}` |
 | any request while the registry is down | `503`. The agent then retries, asks the officer, and stops safely. |
@@ -222,6 +223,7 @@ Contributions are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) lists the four rul
 
 ## Limits and next steps
 
+- The public demo logins let anyone see uploaded files, so the upload form asks for no real documents. A real deployment would give each office its own accounts. Masking hides ID numbers in the reviewer's lists and fields, but the document image is shown in full, because the reviewer has to see it.
 - The registry is a demo service with fictional records. A real deployment would connect to official sources, such as DigiLocker / the National Academic Depository in India and PDDikti in Indonesia, under their terms.
 - The officer's case page is open to anyone who has its unguessable link. A real deployment would put it behind sign-in.
 - Emails go to the application log in this demo, not to a real inbox.

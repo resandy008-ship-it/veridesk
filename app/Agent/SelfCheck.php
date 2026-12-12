@@ -27,6 +27,12 @@ class SelfCheck
             return $issues;
         }
 
+        if ($reading['document_type'] === 'school') {
+            $issues[] = ['code' => 'unsupported', 'message' => 'This is a school certificate. VeriDesk checks university records only.'];
+
+            return $issues;
+        }
+
         if (! $reading['legible']) {
             $issues[] = ['code' => 'illegible', 'message' => 'Parts of the document are hard to read.'];
         }

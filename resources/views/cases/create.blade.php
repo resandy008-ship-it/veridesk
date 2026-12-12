@@ -4,7 +4,7 @@
 
 @section('content')
     <section class="hero rounded-3xl px-5 py-8 text-white sm:px-10 sm:py-12">
-        <p class="text-xs font-semibold uppercase tracking-wider text-teal-200">AI agent for document verification officers</p>
+        <p class="text-xs font-semibold uppercase tracking-wider text-teal-200">For admissions and HR officers who check applicants' documents</p>
         <h1 class="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">Verify an academic document</h1>
         <p class="mt-3 max-w-2xl text-teal-50">
             Tell the agent what you need in plain words and attach the marksheet or diploma (a phone photo is fine).
@@ -19,6 +19,30 @@
                 </li>
             @endforeach
         </ul>
+        <a href="#samples" class="mt-6 inline-flex min-h-11 items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-semibold text-teal-900 hover:bg-teal-50">
+            No document at hand? Try a sample case
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12l7 7 7-7"/></svg>
+        </a>
+    </section>
+
+    <section aria-labelledby="roles" class="mt-6">
+        <h2 id="roles" class="sr-only">Who does what</h2>
+        <ol class="grid gap-3 md:grid-cols-3">
+            @foreach ([
+                ['Applicant', 'Sends their university marksheet or ijazah to your office, for a master\'s place or a job. They never open VeriDesk.', 'Outside VeriDesk', false],
+                ['You, the officer', 'Upload the document here and say what you need. The agent checks it with the university registry and drafts the reply.', 'This page', true],
+                ['Reviewer', 'Your supervisor records the final decision on each file (accept, reject or ask for a new upload) with a reason, in the Reviewer desk. Demo logins are on its sign-in page.', 'Reviewer desk', false],
+            ] as $i => [$who, $text, $where, $you])
+                <li class="card flex gap-3 p-4 {{ $you ? 'ring-2 ring-teal-600' : '' }}">
+                    <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold {{ $you ? 'bg-teal-700 text-white' : 'bg-slate-100 text-slate-700' }}">{{ $i + 1 }}</span>
+                    <div>
+                        <p class="flex flex-wrap items-center gap-x-2 font-semibold">{{ $who }}
+                            <span class="rounded-full px-2 py-0.5 text-xs font-medium {{ $you ? 'bg-teal-50 text-teal-800' : 'bg-slate-100 text-slate-600' }}">{{ $where }}</span></p>
+                        <p class="mt-1 text-sm text-slate-600">{{ $text }}</p>
+                    </div>
+                </li>
+            @endforeach
+        </ol>
     </section>
 
     <div class="mt-6 grid gap-6 lg:grid-cols-3">
@@ -56,10 +80,14 @@
             </div>
 
             <div>
-                <label for="documents" class="block text-sm font-semibold">Documents</label>
-                <input id="documents" name="documents[]" type="file" multiple required accept=".jpg,.jpeg,.png,.webp,.pdf"
+                <label for="documents" class="block text-sm font-semibold">Document</label>
+                <input id="documents" name="documents[]" type="file" required accept=".jpg,.jpeg,.png,.webp,.pdf"
                        class="mt-2 block w-full cursor-pointer rounded-lg border border-dashed border-slate-300 bg-slate-50 p-3 text-sm file:mr-4 file:cursor-pointer file:rounded-lg file:border-0 file:bg-teal-700 file:px-4 file:py-2 file:font-medium file:text-white hover:border-teal-600 hover:file:bg-teal-800">
-                <p class="mt-1 text-xs text-slate-500">JPG, PNG, WebP or PDF, up to 3 files, 8 MB each.</p>
+                <p class="mt-1 text-xs text-slate-500">One file per case: JPG, PNG, WebP or PDF, up to 8 MB. Checks Indian university marksheets and Indonesian university ijazah (S1). School certificates such as an SMA ijazah are not checked.</p>
+                <div class="mt-2 flex gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+                    <svg class="mt-0.5 h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/></svg>
+                    <p><strong>Demo: please do not upload real personal documents.</strong> The demo registry holds only fictional graduates, so a real document is never found and comes back as Needs review. Anyone with the public demo login can see uploaded files. Use a sample below, or download one and upload it here.</p>
+                </div>
                 <p id="documents-note" class="mt-1 text-xs text-amber-700" aria-live="polite"></p>
                 <ul id="documents-list" class="mt-2 space-y-2"></ul>
                 <script>
@@ -69,11 +97,11 @@
                         const list = document.getElementById('documents-list');
                         const note = document.getElementById('documents-note');
                         const render = () => {
-                            if (input.files.length > 3) {
+                            if (input.files.length > 1) {
                                 const keep = new DataTransfer();
-                                [...input.files].slice(0, 3).forEach((f) => keep.items.add(f));
+                                [...input.files].slice(0, 1).forEach((f) => keep.items.add(f));
                                 input.files = keep.files;
-                                note.textContent = 'Only the first 3 files are kept.';
+                                note.textContent = 'One file per case: only the first is kept.';
                             } else {
                                 note.textContent = '';
                             }
@@ -141,11 +169,7 @@
         </aside>
     </div>
 
-    <section class="mt-6">
-        <livewire:demo-controls />
-    </section>
-
-    <section class="mt-12">
+    <section id="samples" class="mt-12 scroll-mt-20">
         <h2 class="text-xl font-semibold tracking-tight">No documents at hand? Try a sample case</h2>
         <p class="mt-1 max-w-3xl text-sm text-slate-600">Fictional documents marked SPECIMEN, checked against a demo registry. You can also
             download one and upload it above with your own request.</p>
@@ -168,8 +192,12 @@
             <a href="#request_text" class="flex flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-teal-300 bg-teal-50/60 p-6 text-center hover:border-teal-600 hover:bg-teal-50">
                 <svg class="h-8 w-8 text-teal-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4"/><path d="M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3"/></svg>
                 <span class="font-semibold text-teal-900">Your own document</span>
-                <span class="text-sm text-teal-800">Upload a marksheet or diploma and write the request yourself.</span>
+                <span class="text-sm text-teal-800">Download a sample above, upload it with your own request, or try a file that should fail.</span>
             </a>
         </div>
+    </section>
+
+    <section class="mt-6">
+        <livewire:demo-controls />
     </section>
 @endsection

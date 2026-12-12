@@ -24,9 +24,9 @@ class CaseController extends Controller
     {
         $data = $request->validate([
             'request_text' => ['required', 'string', 'min:10', 'max:1000'],
-            'documents' => ['required', 'array', 'min:1', 'max:3'],
+            'documents' => ['required', 'array', 'min:1', 'max:1'], // one verdict per case, so one document per case
             'documents.*' => ['file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:8192'],
-        ]);
+        ], [], ['documents' => 'document', 'documents.*' => 'document', 'request_text' => 'request']);
 
         $case = Application::create(['request_text' => trim($data['request_text'])]);
 

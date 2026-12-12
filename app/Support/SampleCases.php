@@ -72,7 +72,7 @@ class SampleCases
             'id-not-found' => [
                 'title' => 'Ijazah number not in the registry',
                 'request' => "Verify Hendra Wijaya's ijazah and send the result to hr@acme.example",
-                'expected' => 'mismatch',
+                'expected' => 'needs_review',
                 'doc' => ['type' => 'ijazah', 'number' => 'UNR-2021-0004411', 'name' => 'Hendra Wijaya', 'cgpa' => 3.55],
             ],
             'wrong-document' => [

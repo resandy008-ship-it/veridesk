@@ -15,7 +15,7 @@ class DocumentReader
     public const FIELDS = ['full_name', 'document_number', 'institution', 'program', 'date_of_birth', 'graduation_year',
         'gpa', 'gpa_scale', 'total_marks', 'max_marks', 'percentage', 'status_text'];
 
-    private const VERSION = 'v1'; // bump when the prompt or schema changes, so cached readings are refreshed
+    private const VERSION = 'v2'; // bump when the prompt or schema changes, so cached readings are refreshed
 
     private const PROMPT = <<<'TXT'
         You transcribe academic documents (Indian marksheets, Indonesian ijazah, transcripts) for a verification desk.
@@ -27,6 +27,7 @@ class DocumentReader
         - source_text: the exact words on the document the value was read from.
         - confidence: 0 to 1, how sure you are that you read the value correctly.
         - Leave out fields that are not on the document.
+        - document_type "school" for school-level certificates (SMA/SMK/MA ijazah, SKHUN, Class 10 or 12 marksheets). Only university or college records are marksheet, diploma or transcript.
         - document_type "other" for anything that is not an academic record (receipts, IDs, letters).
         - issues: anything a careful clerk would notice (blur, cropping, corrections, a missing seal). Empty list if none.
         TXT;
@@ -82,7 +83,7 @@ class DocumentReader
         ]], [
             'type' => 'OBJECT',
             'properties' => [
-                'document_type' => ['type' => 'STRING', 'enum' => ['marksheet', 'diploma', 'transcript', 'other']],
+                'document_type' => ['type' => 'STRING', 'enum' => ['marksheet', 'diploma', 'transcript', 'school', 'other']],
                 'country' => ['type' => 'STRING', 'enum' => ['IN', 'ID', 'unknown']],
                 'language' => $text,
                 'legible' => ['type' => 'BOOLEAN'],

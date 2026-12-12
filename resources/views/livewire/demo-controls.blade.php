@@ -10,7 +10,7 @@
                     @if (! $reachable)
                         The registrar service cannot be reached right now.
                     @elseif ($until)
-                        <span class="font-semibold text-rose-700">The registrar is down</span> for every new run until {{ \Illuminate\Support\Carbon::createFromTimestamp($until)->format('H:i:s') }} UTC.
+                        <span class="font-semibold text-rose-700">The registrar is down</span> for every new run for about {{ max(1, (int) ceil(($until - time()) / 60)) }} more {{ max(1, (int) ceil(($until - time()) / 60)) === 1 ? 'minute' : 'minutes' }}, then it comes back by itself.
                         Start a case to see the agent retry, ask you, and stop without sending anything.
                     @else
                         Turns the university registrar off for 5 minutes, then it comes back by itself.

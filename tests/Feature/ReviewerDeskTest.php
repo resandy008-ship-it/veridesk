@@ -18,6 +18,7 @@ class ReviewerDeskTest extends TestCase
     {
         $case = Application::create(['request_text' => 'Verify Priya', 'applicant_name' => 'Priya Sharma', 'status' => 'completed', 'verdict' => 'mismatch']);
         $case->checks()->create(['field' => 'document_number', 'document_value' => 'KU23-104582', 'registry_value' => 'KU23-104582', 'result' => 'pass', 'reason' => 'Found in the registry.']);
+        $case->steps()->create(['position' => 1, 'type' => 'tool', 'tool' => 'lookup_registry', 'reason' => 'Look up KU23-104582 in the registry.', 'status' => 'ok']);
         $case->checks()->create(['field' => 'total_marks', 'document_value' => '1988', 'registry_value' => '1488', 'result' => 'fail', 'reason' => 'Total marks differ.']);
 
         return $case;

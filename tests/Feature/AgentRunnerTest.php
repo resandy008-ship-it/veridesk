@@ -176,4 +176,28 @@ class AgentRunnerTest extends TestCase
         $this->assertSame(0, $case->checks()->count());
         $this->assertSame(0, $case->emails()->count());
     }
+
+    public function test_when_the_ai_stops_after_reading_the_standard_procedure_still_asks_the_registry(): void
+    {
+        $case = $this->newCase();
+        $doc = $case->documents->first()->id;
+
+        Http::fake([
+            'generativelanguage.googleapis.com/*' => Http::sequence()
+                ->push(self::text(['goal' => 'Verify the marksheet.', 'applicant_name' => 'Priya Sharma', 'requester_email' => 'hr@acme.example',
+                    'send_email' => true, 'reply_language' => 'en', 'steps' => [['tool' => 'read_document', 'why' => 'Read it.']]]))
+                ->push(self::fnCall('read_document', ['document_id' => $doc]))
+                ->push(self::reading())
+                ->whenEmpty(Http::response(['error' => ['message' => 'overloaded']], 503)),
+            '*/records/IN/*' => Http::response(['record' => self::RECORD]),
+        ]);
+
+        app(AgentRunner::class)->run($case);
+        $case->refresh();
+
+        Http::assertSent(fn ($request) => str_contains($request->url(), '/records/IN/KU23-104582'));
+        $this->assertSame('verified', $case->verdict, 'the verdict rests on a real registry answer');
+        $this->assertSame('awaiting_confirmation', $case->status);
+        $this->assertSame(['hr@acme.example'], $case->emails->pluck('to')->all());
+    }
 }

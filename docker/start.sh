@@ -15,6 +15,9 @@ php artisan optimize
 # The agent worker; restarted if it ever exits.
 (while true; do php artisan queue:work --timeout=600 --tries=1 --sleep=1 || true; sleep 2; done) &
 
+# A fresh database has no evaluation yet: measure one, so judges never see an empty Evaluation page.
+php artisan veridesk:evaluate-if-empty
+
 # Free instances sleep after 15 idle minutes, and GitHub's scheduled ping proved unreliable,
 # so the app pings its own public address (through Render's proxy, which counts as a visit).
 if [ -n "$RENDER_EXTERNAL_URL" ]; then

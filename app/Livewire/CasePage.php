@@ -47,7 +47,7 @@ class CasePage extends Component
 
     public function retry(): void
     {
-        if ($this->case->status !== 'failed') {
+        if ($this->case->status !== 'failed' && ! $this->stuck()) {
             return;
         }
 
@@ -58,6 +58,15 @@ class CasePage extends Component
         RunAgent::dispatch($this->case);
     }
 
+    /** The worker died mid-run: nothing has moved for 5 minutes (a normal run takes under 2). */
+    private function stuck(): bool
+    {
+        $last = $this->case->steps()->max('created_at') ?? $this->case->updated_at;
+
+        // Only 'running': a queued case may still be waiting behind other jobs, and retrying it would run it twice.
+        return $this->case->status === 'running' && \Illuminate\Support\Carbon::parse($last)->lt(now()->subMinutes(5));
+    }
+
     public function render()
     {
         $this->case->refresh()->load('documents', 'steps', 'checks', 'emails');
@@ -65,8 +74,10 @@ class CasePage extends Component
         return view('livewire.case-page', [
             'plan' => $this->case->steps->firstWhere('type', 'plan'),
             'working' => in_array($this->case->status, ['queued', 'running'], true),
+            'stuck' => $this->stuck(),
             'draft' => $this->case->emails->firstWhere('status', 'draft'),
             'sent' => $this->case->emails->firstWhere('status', 'sent'),
+            'discarded' => $this->case->emails->firstWhere('status', 'discarded'),
         ]);
     }
 }

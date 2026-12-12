@@ -14,7 +14,7 @@ use Throwable;
  * Safety rules enforced here in code (not left to the model):
  * - the verdict comes from Verifier, never from the model;
  * - an email can only go to an address the user wrote, and is only drafted, never sent;
- * - at most MAX_TOOL_CALLS tool calls, then the standard procedure finishes the job;
+ * - at most MAX_TOOL_CALLS tool calls; if the model stops early, complete() finishes the comparison with fixed steps;
  * - if Gemini is unavailable while planning, the standard procedure runs instead.
  */
 class AgentRunner
@@ -35,11 +35,13 @@ class AgentRunner
            "The registry is not answering. Should I try again?" On yes, look it up again. On no, call finish: there is
            nothing to compare with, so do not call compare_with_registry. Never invent registry data.
         5. Then call compare_with_registry. It computes the verdict with fixed rules. You never decide or change the verdict.
-           If the document is not an academic record, still call compare_with_registry (registry_number empty) so the reason is recorded.
+           If read_document says the document is not a university record (document_type school or other), skip the registry:
+           call compare_with_registry at once (registry_number empty) so the reason is recorded.
         6. If the request asks for the result to be sent to someone, call draft_email with that exact address. It is only a draft:
            the user approves it. Never say you sent anything.
         7. Every tool call needs a short reason, one sentence, shown to the user.
         8. Finish with finish: two or three sentences for the user, in English, using only what the tools returned.
+           Write for a person: call the verdict Verified, Needs review or Mismatch, and never mention IDs, tool names or field keys.
         TXT;
 
     private Application $case;
@@ -331,7 +333,7 @@ class AgentRunner
         }
 
         // A registry that never answered says nothing about the document: "no record" must not turn into a Mismatch.
-        if (($reading['document_type'] ?? null) !== 'other' && ! ($this->state['registry_answered'] ?? false) && ($this->state['registry_failures'] ?? 0) > 0) {
+        if (! in_array($reading['document_type'] ?? null, ['other', 'school'], true) && ! ($this->state['registry_answered'] ?? false) && ($this->state['registry_failures'] ?? 0) > 0) {
             return [['error' => 'registry_unavailable', 'message' => 'The registry never answered, so there is nothing to compare with. No verdict was given.'], 'failed'];
         }
 
@@ -402,10 +404,21 @@ class AgentRunner
     /** Makes sure the job is finished even if the model stopped early, then sets the final status. */
     private function complete(): void
     {
-        if (! ($this->state['compared'] ?? false) && ($this->state['readings'] ?? []) && ($this->state['registry_failures'] ?? 0) < self::MAX_REGISTRY_FAILURES) {
+        // The AI stopped after reading but before asking the registry: finish with the standard procedure, which asks it.
+        // Not after a registry failure: then the officer may have said "stop", and that answer stands.
+        if (! ($this->state['compared'] ?? false) && ($this->state['readings'] ?? []) && empty($this->state['records'])
+            && ($this->state['registry_failures'] ?? 0) === 0 && ! ($this->state['fallback_ran'] ?? false)) {
+            $this->state['fallback_ran'] = true;
+            $this->standardProcedure(null, false);
+
+            return;
+        }
+
+        if (! ($this->state['compared'] ?? false) && ($this->state['readings'] ?? []) && ($this->state['registry_answered'] ?? false)
+            && ($this->state['registry_failures'] ?? 0) < self::MAX_REGISTRY_FAILURES) {
             $doc = array_key_first($this->state['readings']);
             $number = collect($this->state['records'] ?? [])->keys()->first() ?? '';
-            $this->callTool('compare_with_registry', ['document_id' => $doc, 'registry_number' => $number, 'reason' => 'The agent stopped before comparing, so the desk ran the comparison itself.']);
+            $this->callTool('compare_with_registry', ['document_id' => $doc, 'registry_number' => $number, 'reason' => 'The agent stopped before comparing, so VeriDesk ran the comparison with its fixed rules.']);
         }
 
         $stopped = ($this->state['registry_failures'] ?? 0) >= self::MAX_REGISTRY_FAILURES || ! ($this->state['compared'] ?? false);
